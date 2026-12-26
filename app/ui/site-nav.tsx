@@ -45,23 +45,26 @@ export function SiteNav(handle: Handle<SiteNavProps>) {
 }
 
 // Links rest muted and unadorned — a nav item, not part of the story — but
-// hover reveals the same accent underline as the bio's links, so the color
+// hover reveals an accent underline, so the color
 // still reads as one consistent system rather than being scoped to body
 // text. Border-bottom, not text-decoration: it's what animates smoothly on
-// hover. The current-page span shares the link's rest color, minus the
-// border and transition, since it isn't interactive.
+// hover. The current-page span takes the full text color and a heavier weight
+// so location is unmistakable, with no border or transition since it isn't
+// interactive.
 const navStyle = css({
   display: "flex",
   gap: "1.25rem",
   margin: "0 0 2rem",
   color: "var(--muted)",
   fontSize: "0.875rem",
+  '& [aria-current="page"]': { color: "var(--text)", fontWeight: 500 },
   "& a": {
     color: "var(--muted)",
+    fontWeight: 400,
     textDecoration: "none",
     borderBottom: "1px solid transparent",
     paddingBottom: "1px",
-    transition: "color 0.2s ease, border-color 0.2s ease",
+    transition: "color 0.18s ease, border-color 0.18s ease",
   },
   "& a:hover": {
     color: "var(--text)",

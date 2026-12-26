@@ -50,5 +50,6 @@ export function PostPage(handle: Handle<PostPageProps>) {
 const dateStyle = css({
   marginBottom: "2rem",
   color: "var(--muted)",
+  fontFamily: "var(--mono)",
   fontSize: "0.8125rem",
 });

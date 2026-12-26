@@ -82,9 +82,10 @@ function groupByYear(posts: Post[]): Array<[string, Post[]]> {
 
 const yearStyle = css({
   color: "var(--muted)",
+  fontFamily: "var(--mono)",
   fontSize: "0.8125rem",
-  fontWeight: 400,
-  fontVariantNumeric: "tabular-nums",
+  fontWeight: 500,
+  letterSpacing: 0,
   margin: "2rem 0 0.6rem",
 });
 
