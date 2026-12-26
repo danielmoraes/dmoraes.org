@@ -29,30 +29,67 @@ const SITE_URL = "https://dmoraes.org";
 export const DEFAULT_DESCRIPTION =
   "Daniel Bastos Moraes works at Form Factory, leading the engineering team building headless commerce for enterprise brands. Previously computer vision at Samsung Research, and a Master of Computer Science at Unicamp.";
 
-// IBM Plex Sans for body, Newsreader for the headline — self-hosted latin
-// subsets in public/fonts/ (site content is ASCII plus "—" and "í", both in
-// the latin unicode-range — re-check with `grep -rhoP '[^\x00-\x7F]' content/
-// app/` before this stops being true). Each is paired with a "Fallback" face
-// below carrying fontpie-generated metric overrides, so the swap from system
-// font to webfont doesn't shift layout. Deliberately not Jarred Sumner's
-// pairing (DM Sans / Crimson Pro): same idea — serif headline over a clean
-// sans body — different fonts.
-const SANS =
-  '"IBM Plex Sans", "IBM Plex Sans Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-const SERIF = '"Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif';
-
-// Filenames carry a content hash (no build step fingerprints these for us) —
-// see AGENTS.md's static-asset conventions and Fix 2 in the Lighthouse plan
-// for why fonts/ gets pinned `immutable` in router.tsx.
-const FONT_SANS_400 = "/fonts/ibm-plex-sans-400.aedeae14.woff2";
-const FONT_SANS_600 = "/fonts/ibm-plex-sans-600.2f66ab50.woff2";
-const FONT_SERIF_600 = "/fonts/newsreader-600.f0a562e8.woff2";
+// Outfit for body and UI, Newsreader for h1, JetBrains Mono for code, dates, and
+// labels. Self-hosted latin subsets in public/fonts/ (re-check the content with
+// `grep -rhoP '[^\x00-\x7F]' content/ app/` before adding non-latin text).
+//
+// One row per face, driving the preload links and both @font-face rules.
+// Filenames carry a content hash because router.tsx pins fonts/ `immutable`.
+// `ascent`, `descent`, and `sizeAdjust` come from `npx fontpie` and size the
+// local fallback like the webfont, so the swap doesn't shift layout. Outfit's
+// are narrowed a further 1.5%, measured against this site's own prose.
+const FONT_FACES = [
+  {
+    family: "Outfit",
+    weight: 400,
+    href: "/fonts/outfit-400.71f028fd.woff2",
+    preload: true,
+    fallback: { local: "Arial", ascent: "101.36%", descent: "26.35%", sizeAdjust: "98.66%" },
+  },
+  {
+    family: "Outfit",
+    weight: 500,
+    href: "/fonts/outfit-500.fc9bff94.woff2",
+    preload: true,
+    fallback: { local: "Arial", ascent: "101.11%", descent: "26.29%", sizeAdjust: "98.90%" },
+  },
+  {
+    family: "Outfit",
+    weight: 600,
+    href: "/fonts/outfit-600.8cfe15c2.woff2",
+    fallback: { local: "Arial Bold", ascent: "107.61%", descent: "27.98%", sizeAdjust: "92.93%" },
+  },
+  {
+    family: "Newsreader",
+    weight: 600,
+    href: "/fonts/newsreader-600.f0a562e8.woff2",
+    preload: true,
+    fallback: {
+      local: "Times New Roman Bold",
+      ascent: "71.67%",
+      descent: "25.84%",
+      sizeAdjust: "102.56%",
+    },
+  },
+  {
+    family: "JetBrains Mono",
+    weight: 400,
+    href: "/fonts/jetbrains-mono-400.14425ba9.woff2",
+    fallback: { local: "Courier New", ascent: "102.02%", descent: "30%", sizeAdjust: "99.98%" },
+  },
+  {
+    family: "JetBrains Mono",
+    weight: 500,
+    href: "/fonts/jetbrains-mono-500.cb182fee.woff2",
+    fallback: { local: "Courier New", ascent: "102.02%", descent: "30%", sizeAdjust: "99.98%" },
+  },
+];
 
 // Single source of truth for --bg in both themes, so the theme-color meta
 // (colors the mobile browser chrome) can't drift from the page background —
 // see THEME_TOKENS_CSS and the two theme scripts below.
-const THEME_COLOR_LIGHT = "#fdfdfc";
-const THEME_COLOR_DARK = "#161615";
+const THEME_COLOR_LIGHT = "#fffcf0";
+const THEME_COLOR_DARK = "#100f0f";
 
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
@@ -81,35 +118,20 @@ export function Layout(handle: Handle<LayoutProps>) {
               media query still drives it. */}
           <script innerHTML={THEME_INIT_SCRIPT} />
           <style innerHTML={THEME_TOKENS_CSS} />
-          {/* All three faces that paint above the fold on at least one page
-              — the home page's "Now" heading puts the 600 sans there too,
-              not just body text and the h1. Without a preload, the browser
-              only discovers a font once it parses the CSSOM rule that needs
-              it, which PageSpeed's network-dependency-tree insight flagged
-              as a slow chain for the 600 sans specifically. `crossOrigin` is
-              required here even though the fonts are same-origin: without it
-              the browser fetches the file twice and the preload is wasted. */}
-          <link
-            rel="preload"
-            as="font"
-            type="font/woff2"
-            href={FONT_SANS_400}
-            crossOrigin="anonymous"
-          />
-          <link
-            rel="preload"
-            as="font"
-            type="font/woff2"
-            href={FONT_SANS_600}
-            crossOrigin="anonymous"
-          />
-          <link
-            rel="preload"
-            as="font"
-            type="font/woff2"
-            href={FONT_SERIF_600}
-            crossOrigin="anonymous"
-          />
+          {/* Without a preload, the browser only discovers a font once it parses
+              the CSSOM rule that needs it. `crossOrigin` is required even
+              though the fonts are same-origin: without it the browser fetches
+              the file twice and the preload is wasted. */}
+          {FONT_FACES.filter((face) => face.preload).map((face) => (
+            <link
+              key={face.href}
+              rel="preload"
+              as="font"
+              type="font/woff2"
+              href={face.href}
+              crossOrigin="anonymous"
+            />
+          ))}
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="color-scheme" content="light dark" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -197,69 +219,50 @@ function resizeIcon(svg: string): string {
  * or `="light"` overrides it either direction once a visitor picks one.
  */
 // Same latin unicode-range Google Fonts itself serves this subset under —
-// keeps a future non-latin character (see the comment above SANS) from
+// keeps a future non-latin character (see the comment above FONT_FACES) from
 // silently rendering as tofu instead of falling through the stack.
 const LATIN_UNICODE_RANGE =
   "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
 
-const THEME_TOKENS_CSS = `
+const FONT_FACE_CSS = FONT_FACES.map(
+  ({ family, weight, href, fallback }) => `
 @font-face {
-  font-family: "IBM Plex Sans";
+  font-family: "${family}";
   font-style: normal;
-  font-weight: 400;
+  font-weight: ${weight};
   font-display: fallback;
-  src: url("${FONT_SANS_400}") format("woff2");
+  src: url("${href}") format("woff2");
   unicode-range: ${LATIN_UNICODE_RANGE};
 }
 @font-face {
-  font-family: "IBM Plex Sans";
+  font-family: "${family} Fallback";
   font-style: normal;
-  font-weight: 600;
-  font-display: fallback;
-  src: url("${FONT_SANS_600}") format("woff2");
-  unicode-range: ${LATIN_UNICODE_RANGE};
-}
-@font-face {
-  font-family: "Newsreader";
-  font-style: normal;
-  font-weight: 600;
-  font-display: fallback;
-  src: url("${FONT_SERIF_600}") format("woff2");
-  unicode-range: ${LATIN_UNICODE_RANGE};
-}
+  font-weight: ${weight};
+  src: local("${fallback.local}");
+  ascent-override: ${fallback.ascent};
+  descent-override: ${fallback.descent};
+  line-gap-override: 0%;
+  size-adjust: ${fallback.sizeAdjust};
+}`,
+).join("");
 
-/* Metric-matched fallbacks (generated via \`npx fontpie\`) so the swap from
-   the local system font to the webfont above doesn't reflow the page. */
-@font-face {
-  font-family: "IBM Plex Sans Fallback";
-  font-style: normal;
-  font-weight: 400;
-  src: local("Arial");
-  ascent-override: 101.35%;
-  descent-override: 27.19%;
-  line-gap-override: 0%;
-  size-adjust: 101.13%;
-}
-@font-face {
-  font-family: "IBM Plex Sans Fallback";
-  font-style: normal;
-  font-weight: 600;
-  src: local("Arial Bold");
-  ascent-override: 105.50%;
-  descent-override: 28.30%;
-  line-gap-override: 0%;
-  size-adjust: 97.16%;
-}
-@font-face {
-  font-family: "Newsreader Fallback";
-  font-style: normal;
-  font-weight: 600;
-  src: local("Times New Roman Bold");
-  ascent-override: 71.67%;
-  descent-override: 25.84%;
-  line-gap-override: 0%;
-  size-adjust: 102.56%;
-}
+// Flexoki (https://stephango.com/flexoki). Shared by the OS-preference and
+// manual-override rules below. Every text color clears WCAG AA on --bg, but
+// light --muted misses it on --surface, so text on a surface uses --text.
+const DARK_TOKENS = `
+  --bg: ${THEME_COLOR_DARK};
+  --surface: #1c1b1a;
+  --text: #cecdc3;
+  --muted: #878580;
+  --accent: #e8705f;
+  --accent-hover: #f89a8a;
+  --accent-wash: rgba(232, 112, 95, 0.22);
+  --rule: #282726;
+  --rule-strong: #343331;
+`;
+
+const THEME_TOKENS_CSS = `
+${FONT_FACE_CSS}
 
 /* Cross-document View Transitions: a light cross-fade between full page
    navigations (this site has no client-side routing — every link is a real
@@ -274,28 +277,27 @@ const THEME_TOKENS_CSS = `
 }
 
 html {
-  --text: #1a1a1a;
-  --muted: #6b6b6b;
-  --accent: #b3654a;
+  --sans: "Outfit", "Outfit Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   --bg: ${THEME_COLOR_LIGHT};
-  --rule: #e4e4e1;
+  --surface: #f2f0e5;
+  --text: #100f0f;
+  --muted: #6f6e69;
+  --accent: #af3029;
+  --accent-hover: #942822;
+  --accent-wash: rgba(175, 48, 41, 0.14);
+  --rule: #e6e4d9;
+  --rule-strong: #dad8ce;
 }
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) {
-    --text: #e8e8e6;
-    --muted: #9a9a96;
-    --accent: #cf8c6b;
-    --bg: ${THEME_COLOR_DARK};
-    --rule: #2c2c2a;
-  }
+  html:not([data-theme="light"]) {${DARK_TOKENS}}
 }
-html[data-theme="dark"] {
-  --text: #e8e8e6;
-  --muted: #9a9a96;
-  --accent: #cf8c6b;
-  --bg: ${THEME_COLOR_DARK};
-  --rule: #2c2c2a;
-}
+html[data-theme="dark"] {${DARK_TOKENS}}
+
+::selection { background: var(--accent-wash); color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Icon swap follows the same three layers — CSS-only, so it resolves before
    paint with no script needed beyond the attribute set above. */
@@ -384,73 +386,96 @@ const bodyStyle = css({
   padding: "0 24px",
   background: "var(--bg)",
   color: "var(--text)",
-  font: `16px/1.6 ${SANS}`,
+  font: "400 1.0625rem/1.72 var(--sans)",
   WebkitFontSmoothing: "antialiased",
   MozOsxFontSmoothing: "grayscale",
   textRendering: "optimizeLegibility",
 });
 
 const mainStyle = css({
-  maxWidth: "34rem",
+  maxWidth: "38rem",
   margin: "0 auto",
   paddingTop: "5.5rem",
   "@media (max-width: 480px)": { paddingTop: "3.5rem" },
 
   "& h1": {
-    fontFamily: SERIF,
-    margin: "0 0 1.75rem",
-    fontSize: "2.25rem",
+    fontFamily: "var(--serif)",
+    margin: "0 0 0.9rem",
+    fontSize: "2.125rem",
     lineHeight: 1.15,
     fontWeight: 600,
-    letterSpacing: "-0.01em",
-    color: "var(--text)",
+    letterSpacing: "-0.025em",
     "@media (max-width: 480px)": { fontSize: "1.875rem" },
   },
   "& h2": {
-    margin: "2.5rem 0 0.75rem",
-    fontSize: "1rem",
+    margin: "2.25rem 0 0.75rem",
+    fontSize: "1.375rem",
+    lineHeight: 1.35,
+    fontWeight: 500,
+    letterSpacing: "-0.015em",
+  },
+  "& h3": {
+    margin: "1.75rem 0 0.5rem",
+    fontSize: "1.0625rem",
     fontWeight: 600,
   },
   "& p": { margin: "0 0 1.15rem" },
   "& a": {
-    color: "var(--text)",
+    color: "var(--accent)",
+    fontWeight: 500,
     textDecoration: "underline",
     textUnderlineOffset: "3px",
     textDecorationThickness: "1px",
-    textDecorationColor: "var(--accent)",
-    transition: "text-decoration-color 0.2s ease",
+    textDecorationColor: "color-mix(in srgb, var(--accent) 40%, transparent)",
+    transition: "color 0.18s ease, text-decoration-color 0.18s ease",
   },
-  "& a:hover": { textDecorationColor: "currentColor" },
+  "& a:hover": {
+    color: "var(--accent-hover)",
+    textDecorationColor: "var(--accent-hover)",
+  },
+  "& ul, & ol": { margin: "0 0 1.15rem", paddingLeft: "1.35rem" },
+  "& li": { margin: "0 0 0.4rem" },
+  "& li::marker": { color: "var(--muted)" },
   "& blockquote": {
-    margin: "0 0 1.15rem",
-    paddingLeft: "1rem",
-    borderLeft: "2px solid var(--rule)",
+    margin: "1.5rem 0",
+    paddingLeft: "1.15rem",
+    borderLeft: "2px solid var(--rule-strong)",
     color: "var(--muted)",
   },
+  "& blockquote > :last-child": { marginBottom: 0 },
   "& code": {
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    padding: "0.12em 0.32em",
+    borderRadius: "3px",
+    background: "var(--surface)",
+    color: "var(--text)",
+    fontFamily: "var(--mono)",
     fontSize: "0.875em",
   },
   "& pre": {
     overflowX: "auto",
-    padding: "0.85rem 1rem",
-    borderRadius: "4px",
-    background: "color-mix(in srgb, var(--text) 5%, transparent)",
+    margin: "1.5rem 0",
+    padding: "0.9rem 1.1rem",
+    border: "1px solid var(--rule)",
+    borderRadius: "6px",
+    background: "var(--surface)",
+    fontSize: "0.8125rem",
+    lineHeight: 1.6,
   },
-  "& pre code": { fontSize: "0.8125rem" },
+  "& pre code": { padding: 0, background: "none", fontSize: "inherit" },
   "& hr": { margin: "2.5rem 0", border: 0, borderTop: "1px solid var(--rule)" },
   "& img": { maxWidth: "100%", height: "auto" },
 });
 
 const footerStyle = css({
-  maxWidth: "34rem",
-  margin: "0 auto",
-  padding: "4rem 0 3rem",
+  maxWidth: "38rem",
+  margin: "4rem auto 0",
+  padding: "1.75rem 0 3rem",
+  borderTop: "1px solid var(--rule)",
   display: "flex",
   alignItems: "center",
   flexWrap: "wrap",
   gap: "1.25rem",
-  fontSize: "0.8125rem",
+  fontSize: "0.875rem",
   // No text-decoration at rest, on purpose — the border-bottom (present but
   // transparent) is what animates on hover. text-decoration-color barely
   // transitions across browsers; border-color does it smoothly.
@@ -459,7 +484,7 @@ const footerStyle = css({
     textDecoration: "none",
     borderBottom: "1px solid transparent",
     paddingBottom: "1px",
-    transition: "color 0.2s ease, border-color 0.2s ease",
+    transition: "color 0.18s ease, border-color 0.18s ease",
   },
   "& a:hover": {
     color: "var(--text)",
@@ -477,6 +502,7 @@ const themeToggleStyle = css({
   background: "transparent",
   color: "var(--muted)",
   cursor: "pointer",
+  transition: "color 0.18s ease",
   "&:hover": { color: "var(--text)" },
   "& svg": { display: "block" },
 });

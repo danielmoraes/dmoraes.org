@@ -51,5 +51,6 @@ const quoteStyle = css({
 
 const authorStyle = css({
   color: "var(--muted)",
-  fontSize: "0.8125rem",
+  fontFamily: "var(--mono)",
+  fontSize: "0.75rem",
 });

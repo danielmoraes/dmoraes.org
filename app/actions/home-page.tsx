@@ -95,7 +95,10 @@ export function HomePage() {
 // Still a real <h2> for the heading structure, just styled to recede.
 const sectionLabelStyle = css({
   color: "var(--muted)",
-  fontSize: "0.8125rem",
-  fontWeight: 400,
+  fontFamily: "var(--mono)",
+  fontSize: "0.75rem",
+  fontWeight: 500,
+  letterSpacing: "0.06em",
+  textTransform: "uppercase",
   margin: "2.5rem 0 0.6rem",
 });
