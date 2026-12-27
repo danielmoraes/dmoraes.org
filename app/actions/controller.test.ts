@@ -1,6 +1,7 @@
 import * as assert from "remix/assert";
 import { describe, it } from "remix/test";
 
+import { loadPosts } from "../data/posts.ts";
 import { router } from "../router.tsx";
 import { routes } from "../routes.ts";
 
@@ -113,7 +114,7 @@ describe("theme toggle", () => {
   });
 });
 
-describe("feed and sitemap", () => {
+describe("feeds, sitemap, and robots.txt", () => {
   it("serves an Atom feed", async () => {
     let response = await fetchPath(routes.feed.href());
     let body = await response.text();
@@ -123,14 +124,64 @@ describe("feed and sitemap", () => {
     assert.match(body, /<feed xmlns="http:\/\/www\.w3\.org\/2005\/Atom">/);
   });
 
-  it("keeps the resume out of the sitemap", async () => {
-    let body = await fetchPath(routes.sitemap.href()).then((response) => response.text());
+  it("serves an RSS feed with every post and no resume", async () => {
+    let response = await fetchPath(routes.rss.href());
+    let body = await response.text();
+    let posts = await loadPosts();
 
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "application/rss+xml; charset=utf-8");
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=3600, s-maxage=86400");
+    assert.equal(body.match(/<item>/g)?.length, posts.length);
+    for (let post of posts) {
+      assert.equal(body.includes(`<link>https://dmoraes.org/posts/${post.slug}</link>`), true);
+    }
+    assert.equal(body.includes("/r/"), false);
+  });
+
+  it("advertises both feeds in <head> and links RSS last in the footer", async () => {
+    let body = await fetchPath(routes.home.href()).then((response) => response.text());
+    let footer = /<footer[^>]*>.*?<\/footer>/s.exec(body)?.[0] ?? "";
+    let labels = [...footer.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((match) => match[1]!.trim());
+
+    assert.match(
+      body,
+      /<link rel="alternate" type="application\/atom\+xml"[^>]*href="\/feed\.xml"/,
+    );
+    assert.match(
+      body,
+      /<link rel="alternate" type="application\/rss\+xml" title="Daniel Bastos Moraes" href="\/rss\.xml"/,
+    );
+    assert.deepEqual(labels, ["@danielmoraes", "Email", "GitHub", "LinkedIn", "RSS"]);
+    assert.match(footer, /href="\/rss\.xml"/);
+  });
+
+  it("serves a sitemap with every public page and post, but not the resume", async () => {
+    let response = await fetchPath(routes.sitemap.href());
+    let body = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "application/xml; charset=utf-8");
+    assert.match(body, /<loc>https:\/\/dmoraes\.org\/<\/loc>/);
+    assert.match(body, /<loc>https:\/\/dmoraes\.org\/quotes<\/loc>/);
+    for (let post of await loadPosts()) {
+      assert.equal(body.includes(`<loc>https://dmoraes.org/posts/${post.slug}</loc>`), true);
+    }
     assert.match(body, /<loc>https:\/\/dmoraes\.org\/posts<\/loc>/);
     assert.match(body, /<loc>https:\/\/dmoraes\.org\/about<\/loc>/);
     assert.match(body, /<loc>https:\/\/dmoraes\.org\/contact<\/loc>/);
     assert.match(body, /<loc>https:\/\/dmoraes\.org\/privacy<\/loc>/);
     assert.equal(body.includes("/r/"), false);
+  });
+
+  it("points robots.txt at the sitemap without mentioning the resume", async () => {
+    let response = await fetchPath("/robots.txt");
+    let body = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(body, /^Sitemap: https:\/\/dmoraes\.org\/sitemap\.xml$/m);
+    assert.equal(body.includes("/r/"), false);
+    assert.equal(body.includes("Disallow"), false);
   });
 });
 

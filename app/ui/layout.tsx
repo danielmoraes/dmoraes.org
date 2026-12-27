@@ -6,6 +6,8 @@ import type { Handle, RemixNode } from "remix/ui";
 import { css } from "remix/ui";
 import { Moon, Sun } from "lucide-static";
 
+import { routes } from "../routes.ts";
+
 export interface LayoutProps {
   children?: RemixNode;
   /** Appended to the site name in <title>. Omit on the home page. */
@@ -149,6 +151,12 @@ export function Layout(handle: Handle<LayoutProps>) {
           <meta property="og:type" content="website" />
           <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
           <link rel="alternate" type="application/atom+xml" title={SITE_NAME} href="/feed.xml" />
+          <link
+            rel="alternate"
+            type="application/rss+xml"
+            title={SITE_NAME}
+            href={routes.rss.href()}
+          />
           {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
           {/* Vercel Web Analytics' plain-script integration, not the
               @vercel/analytics React package — this site has no client
@@ -170,7 +178,7 @@ export function Layout(handle: Handle<LayoutProps>) {
   };
 }
 
-/** Contact only — Posts and Quotes live in the home page's nav instead. */
+/** Contact and RSS only. Posts and Quotes live in the home page's nav instead. */
 function Footer() {
   return () => (
     <footer mix={footerStyle}>
@@ -184,6 +192,7 @@ function Footer() {
       <a href="https://linkedin.com/in/danielbmoraes" target="_blank" rel="noopener noreferrer">
         LinkedIn
       </a>
+      <a href={routes.rss.href()}>RSS</a>
       <button id="theme-toggle" type="button" aria-label="Toggle theme" mix={themeToggleStyle}>
         <span class="icon-sun" innerHTML={resizeIcon(Sun)} />
         <span class="icon-moon" innerHTML={resizeIcon(Moon)} />

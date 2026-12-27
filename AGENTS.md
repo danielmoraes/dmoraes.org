@@ -69,8 +69,8 @@ render as plain links since none of them is current. Don't go back to
 omitting the current section from the set: that was tried first and read as
 broken rather than as a location marker. It replaced one-off "← Home" /
 "← Posts" links at the bottom of a page — don't reintroduce those either.
-The footer stays contact-only (Twitter, email, GitHub, LinkedIn, theme
-toggle); don't add section links there. `/privacy`, `/about`, and `/contact`
+The footer stays contact and RSS only (Twitter, email, GitHub, LinkedIn, RSS,
+theme toggle); don't add section links there. `/privacy`, `/about`, and `/contact`
 aren't SiteNav's three sections or in the footer — each is reachable via the
 sitemap, `llms.txt`, and direct links, but still carries SiteNav on the page.
 A new utility/trust-anchor page follows this same shape: real content, own

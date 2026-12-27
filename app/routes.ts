@@ -15,6 +15,7 @@ export const routes = route({
   contact: "/contact",
   privacy: "/privacy",
   feed: get("/feed.xml"),
+  rss: get("/rss.xml"),
   sitemap: get("/sitemap.xml"),
   // Unguessable path segment, checked against RESUME_TOKEN in the controller.
   // Never link to this route from the site's own markup, the sitemap, or
