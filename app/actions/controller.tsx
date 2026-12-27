@@ -10,7 +10,7 @@ import { routes } from "../routes.ts";
 import { markdownResponse, respondNegotiated } from "../utils/negotiate.ts";
 import { ABOUT_MARKDOWN, AboutPage } from "./about-page.tsx";
 import { CONTACT_MARKDOWN, ContactPage } from "./contact-page.tsx";
-import { renderAtomFeed, renderSitemap } from "./feeds.ts";
+import { renderAtomFeed, renderRssFeed, renderSitemap } from "./feeds.ts";
 import { HOME_MARKDOWN, HomePage } from "./home-page.tsx";
 import { PRIVACY_MARKDOWN, PrivacyPage } from "./privacy-page.tsx";
 import { QuotesPage, quotesMarkdown } from "./quotes-page.tsx";
@@ -78,6 +78,16 @@ export default createController(routes, {
       return new Response(renderAtomFeed(posts), {
         headers: {
           "Content-Type": "application/atom+xml; charset=utf-8",
+          "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        },
+      });
+    },
+
+    async rss() {
+      let posts = await loadPosts();
+      return new Response(renderRssFeed(posts), {
+        headers: {
+          "Content-Type": "application/rss+xml; charset=utf-8",
           "Cache-Control": "public, max-age=3600, s-maxage=86400",
         },
       });
